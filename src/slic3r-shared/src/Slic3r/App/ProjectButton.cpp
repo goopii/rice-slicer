@@ -37,9 +37,9 @@ ProjectButton::ProjectButton(
 
     m_background = emplace_back<Rectangle>();
     m_background->set_margin(Margins(0, 5_fpx, 0, 0));
-    m_background->set_padding(Paddings(30_fpx, 8_fpx, 20_fpx, 12_fpx));
+    m_background->set_padding(Paddings(12_fpx, 6_fpx, 8_fpx, 8_fpx));
     m_background->set_rounding(5.f);
-    m_background->set_gap(7_fpx);
+    m_background->set_gap(5_fpx);
     m_background->set_flags(ImDrawFlags_RoundCornersTop);
     update_bg_color();
 
@@ -113,6 +113,16 @@ void ProjectButton::on_data_update()
     } else {
         btn_label   = proj_path.filename().string();
         btn_tooltip = proj_path.string();
+    }
+
+    // Clamp long project filenames so tabs stay compact and accessible at narrow window widths
+    constexpr std::size_t kMaxTabChars = 22;
+    if (btn_label.size() > kMaxTabChars) {
+        std::size_t cut = kMaxTabChars - 3;
+        while (cut > 0 && (static_cast<unsigned char>(btn_label[cut]) & 0xC0) == 0x80) {
+            --cut;
+        }
+        btn_label = btn_label.substr(0, cut) + "...";
     }
 
     m_label->set_text_color(m_theme->color_imgui(

@@ -1,5 +1,6 @@
 #include "Slic3r/App/Preview/PreviewRenderModule.hpp"
 
+#include "Slic3r/App/Rice/RiceWorkspaceSidebar.hpp"
 #include "Slic3r/App/Preview/PreviewCameraGizmo.hpp"
 #include "Slic3r/App/Preview/SidebarAutoReslice.hpp"
 #include "Slic3r/App/Render/Device.hpp"
@@ -932,6 +933,9 @@ void PreviewRenderModule::init_scene_layout()
         m_effective_values_dialog.release(),
         m_crashed_projects_dialog.release(),
         m_preset_updater_dialog.release()
+    ));
+    m_layout->set_rice_workspace_sidebar(std::make_unique<Rice::RiceWorkspaceSidebar>(
+        m_project_interactor, *m_render_module_navigator, *m_project_saver
     ));
     m_layout->init();
 

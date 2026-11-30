@@ -8,8 +8,11 @@
 #include "Slic3r/App/AppConfig.hpp"
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/App/ThumbnailStore.hpp"
+#include "Slic3r/App/Rice/WorkspaceService.hpp"
 
+#include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
+#include <filesystem>
 
 namespace Slic3r::App {
 
@@ -72,11 +75,48 @@ void ProjectSaver::save_project_internal(
         .thumbnail = m_thumbnail_store.projects.project(project_id).thumbnail_3mf.get()
     };
     m_project_interactor.save_project(project_id, path, params);
+
+    auto& ws = AppServices::instance().rice_workspace();
+    if (ws.is_configured()) {
+        ws.on_project_saved(std::filesystem::path(path.string()), m_project_interactor.project(project_id));
+    }
 }
 
 bool ProjectSaver::save_project_as(Domain::SelectionId project_id)
 {
     const std::string project_name = m_project_interactor.get_project_save_name(project_id);
+
+    // RiceSlicer opinionated workflow: when a workspace is configured, never ask for a directory—
+    // only ask for the project name and always save directly into <workspace>/projects/<name>.3mf.
+    auto& ws = AppServices::instance().rice_workspace();
+    if (ws.is_configured()) {
+        std::string default_stem = boost::filesystem::path(project_name).stem().string();
+        if (default_stem.empty()) {
+            default_stem = "untitled";
+        }
+        std::string entered = AppServices::instance().dialog_manager().show_input_dialog(
+            Biz::_u8L("Save project to ./projects"),
+            Biz::_u8L("Enter project name (saved into your workspace ./projects folder):"),
+            default_stem
+        );
+        if (entered.empty()) {
+            return false;
+        }
+        // Strip accidental directory separators so projects stay cleanly inside ./projects/
+        for (char& c : entered) {
+            if (c == '/' || c == '\\') {
+                c = '_';
+            }
+        }
+        if (!boost::algorithm::iends_with(entered, ".3mf")) {
+            entered += ".3mf";
+        }
+        ws.config().ensure_directories();
+        const boost::filesystem::path target_path =
+            boost::filesystem::path(ws.config().projects_dir().string()) / entered;
+        save_project_internal(project_id, target_path);
+        return true;
+    }
 
     bool project_saved = false;
 

@@ -97,6 +97,23 @@ tl::expected<void, std::string> replace_volume_from_file(
     return {};
 }
 
+} // namespace
+
+tl::expected<void, std::string> replace_volume_by_ref(
+    const ElementRef& volume_element,
+    const boost::filesystem::path& new_file_path,
+    const Project& project,
+    SceneInteractor& scene_interactor,
+    IMessageDialogProvider* dialog_provider
+)
+{
+    return replace_volume_from_file(
+        volume_element, new_file_path, project, scene_interactor, dialog_provider
+    );
+}
+
+namespace {
+
 struct ReloadableVolume
 {
     ElementRef element;

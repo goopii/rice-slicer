@@ -98,6 +98,7 @@
 #include "Slic3r/App/Config/ToolToFeatureDialog.hpp"
 #include "Slic3r/App/Lua/PluginDialog.hpp"
 #include "Slic3r/App/CrashedProjectsDialog.hpp"
+#include "Slic3r/App/Rice/RiceWorkspaceSidebar.hpp"
 
 #include <imgui/imgui.h>
 #include <Eigen/SVD>
@@ -653,6 +654,9 @@ void PlaterRenderModule::init_scene_layout()
         m_crashed_projects_dialog.release(),
         m_preset_updater_dialog.release(),
         m_loading_progress_dialog.release()
+    ));
+    m_layout->set_rice_workspace_sidebar(std::make_unique<Rice::RiceWorkspaceSidebar>(
+        m_project_interactor, *m_render_module_navigator, *m_project_saver
     ));
     m_layout->init();
 

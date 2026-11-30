@@ -19,6 +19,8 @@ endif ()
 add_cmake_project(Boost
     URL "https://github.com/boostorg/boost/releases/download/boost-1.86.0/boost-1.86.0-cmake.zip"
     URL_HASH SHA256=a66084ec52c9dfa838b3b225a29f29869b2d11e201b3f9e4b989431d95b671c2
+    # CMake 4.x rejects source_group(TREE .../include/boost/locale) when include/boost/locale.hpp is in the list
+    PATCH_COMMAND ${CMAKE_COMMAND} -E env python3 -c "import pathlib; p=pathlib.Path('libs/locale/CMakeLists.txt'); s=p.read_text(); t='list(FILTER sources_inc EXCLUDE REGEX \"^src/\")'; r=t+'\\nlist(FILTER sources_inc EXCLUDE REGEX \"include/boost/locale\\\\\\\\.hpp$$\")'; p.write_text(s.replace(t,r,1)) if 'locale\\\\.hpp' not in s else None"
     #EMSCRIPTEN_PORT boost_headers
     LIST_SEPARATOR |
     CMAKE_ARGS

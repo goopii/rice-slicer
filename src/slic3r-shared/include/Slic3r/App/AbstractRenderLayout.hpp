@@ -23,6 +23,10 @@ namespace Slic3r::App {
 class SidebarStackLayout;
 class ToolBar;
 
+namespace Rice {
+class RiceWorkspaceSidebar;
+} // namespace Rice
+
 namespace Scene {
 class IToolGizmo;
 } // namespace Scene
@@ -63,6 +67,9 @@ public:
     AbstractRenderLayout& operator=(const AbstractRenderLayout& other) = delete;
 
     virtual void init();
+
+    void set_rice_workspace_sidebar(std::unique_ptr<Rice::RiceWorkspaceSidebar> sidebar);
+    void set_rice_sidebar_visible(bool visible);
 
     void render();
 
@@ -118,6 +125,7 @@ protected:
 
     Yoga::RootItem m_layout_main;
     Yoga::SplitLayout* m_layout_main_bottom = nullptr;
+    Yoga::Item* m_layout_rice_column        = nullptr;
     Yoga::Item* m_layout_left_column        = nullptr;
     Yoga::Item* m_layout_center_row         = nullptr;
     Yoga::Item* m_layout_right_column       = nullptr;
@@ -154,6 +162,9 @@ protected:
     Yoga::Passthrough<PreferencesDialog> m_preferences_dialog;
     Yoga::Passthrough<CrashedProjectsDialog> m_crashed_projects_dialog;
     Yoga::Passthrough<PresetUpdaterDialog> m_preset_updater_dialog;
+    std::unique_ptr<Rice::RiceWorkspaceSidebar> m_rice_sidebar_pending;
+    Rice::RiceWorkspaceSidebar* m_rice_sidebar{nullptr};
+    bool m_rice_sidebar_visible{true};
 };
 
 } // namespace Slic3r::App

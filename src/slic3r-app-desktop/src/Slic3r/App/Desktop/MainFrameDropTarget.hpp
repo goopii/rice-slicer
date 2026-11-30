@@ -4,6 +4,8 @@
 
 #include <wx/dnd.h>
 
+class wxWindow;
+
 namespace Slic3r::Biz {
 class ProjectInteractor;
 } // namespace Slic3r::Biz
@@ -15,11 +17,10 @@ class Navigator;
 namespace Slic3r::App::Desktop {
 
 /**
- * wxWidgets adapter passing dropped files to ProjectInteractor::open_files().
- * Unsupported file types are silently filtered out.
- *
- * @param can_accept Predicate called on each drop; returning false ignores the
- *                   drop entirely (e.g. when a non-slicing tab is active).
+ * wxWidgets adapter passing dropped files to RiceWorkspace / ProjectInteractor.
+ * When a RiceSlicer workspace is configured:
+ *  - Dropping model files onto the Workspace Sidebar ingests them into ./models only.
+ *  - Dropping model files onto the main 3D plate ingests them into ./models AND adds them to the bed.
  */
 class MainFrameDropTarget : public wxFileDropTarget
 {
@@ -27,6 +28,8 @@ public:
     MainFrameDropTarget(
         Biz::ProjectInteractor& project_interactor,
         Navigator& navigator,
+        wxWindow* frame_window,
+        wxWindow* canvas_window,
         std::function<bool()> can_accept
     );
     bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString& filenames) override;
@@ -34,6 +37,8 @@ public:
 private:
     Biz::ProjectInteractor& m_project_interactor;
     Navigator& m_navigator;
+    wxWindow* m_frame_window{nullptr};
+    wxWindow* m_canvas_window{nullptr};
     std::function<bool()> m_can_accept;
 };
 

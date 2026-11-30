@@ -1,6 +1,10 @@
 #include "Slic3r/Biz/ResultExport/ResultExportInteractor.hpp"
 
+#include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/Rice/WorkspaceService.hpp"
 #include "Slic3r/Log.hpp"
+
+#include <filesystem>
 #include "Slic3r/Biz/Network/ServiceConfig.hpp"
 
 #include "Slic3r/LegacyFormat.hpp"
@@ -71,6 +75,12 @@ void ResultExportInteractor::upload_gcode_with_storage_choice(PhysicalPrinter::P
 
 void ResultExportInteractor::on_result_export_binarize_success(PhysicalPrinter::PhysicalPrinterConfig config, PrintHost::PrintHostJobData data)
 {
+    if (!data.source_path.empty() && !data.dest_path.empty()) {
+        App::AppServices::instance().rice_workspace().finalize_pending_slice_export(
+            std::filesystem::path(data.source_path.string()),
+            std::filesystem::path(data.dest_path.string())
+        );
+    }
     process_gcode_inner(std::move(config), std::move(data));
 }
 

@@ -83,6 +83,11 @@ public:
 
     void show_testing_title(uint16_t port);
 
+    void set_session_persistence_enabled(bool enabled)
+    {
+        m_session_persistence_enabled = enabled;
+    }
+
     // set language, font and all other ui settings for canvas
     void update_graphics_settings();
 
@@ -174,6 +179,8 @@ private:
     bool m_printers_page_added {false};
     WX::WebView::AbstractWebViewPanel* m_printers_panel{nullptr};
     bool m_physical_printer_page_added {false};
+    bool m_session_persistence_enabled {false};
+    bool m_session_saved {false};
 
 #ifdef USE_NATIVE_MENU
     std::unique_ptr<WX::MacOSNativeMenuBar> m_native_menu_bar;

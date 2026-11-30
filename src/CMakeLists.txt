@@ -22,6 +22,7 @@ add_subdirectory(libslic3r)
 add_subdirectory(slic3r-biz-arrange)
 #add_subdirectory(libseqarrange)
 add_subdirectory(slic3r-biz-lua)
+add_subdirectory(slic3r-rice-workspace)
 
 if (SLIC3R_ENABLE_FORMAT_STEP)
     add_subdirectory(occt_wrapper)

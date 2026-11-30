@@ -19,6 +19,10 @@ namespace Slic3r::App::Mouse3D {
 class Mouse3DController;
 } // namespace Slic3r::App::Mouse3D
 
+namespace Slic3r::App::Rice {
+class WorkspaceService;
+} // namespace Slic3r::App::Rice
+
 namespace Slic3r::Biz::Network {
 class ServerTrustStore;
 } // namespace Slic3r::Biz::Network
@@ -60,6 +64,8 @@ public:
     Mouse3D::Mouse3DController& mouse_3d_controller() const;
     bool has_mouse_3d_controller() const;
 
+    Rice::WorkspaceService& rice_workspace() const;
+
     /**
      * @brief The certificate trust in effect for the Connect Local server. Always present.
      */
@@ -75,6 +81,7 @@ private:
     AppServices();
 
     std::unique_ptr<Biz::Network::ServerTrustStore> m_server_trust_store;
+    std::unique_ptr<Rice::WorkspaceService> m_rice_workspace;
     AccountServiceSwitcher* m_account_service_switcher{nullptr};
     std::unique_ptr<PopNotification::PopNotificationCenter> m_pop_notification_center;
     std::unique_ptr<IDialogManager> m_dialog_manager{};

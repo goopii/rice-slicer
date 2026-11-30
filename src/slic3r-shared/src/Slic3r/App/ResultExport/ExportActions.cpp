@@ -3,6 +3,9 @@
 #include "Slic3r/App/Browser/BrowserLogicConnectSelect.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/Rice/WorkspaceService.hpp"
+
+#include <filesystem>
 
 #include <Slic3r/Biz/Platform/PlatformServices.hpp>
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterInteractor.hpp"
@@ -44,9 +47,17 @@ make_export(Biz::ProjectInteractor& project_interactor, bool to_flash)
                                     const std::vector<boost::filesystem::path>& file_paths)
                                 {
                                     if (result) {
+                                        const auto& dest = file_paths.front();
+                                        auto& ws = AppServices::instance().rice_workspace();
+                                        if (ws.is_configured()) {
+                                            ws.register_pending_slice_export(
+                                                std::filesystem::path(dest.string()),
+                                                pi_raw->project(pi_raw->selected_project_id())
+                                            );
+                                        }
                                         pi_raw->do_result_export(
                                             pi_raw->selected_bed_slicing_id(),
-                                            file_paths.front()
+                                            dest
                                         );
                                     }
                                 }

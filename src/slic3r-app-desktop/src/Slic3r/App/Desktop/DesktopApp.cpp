@@ -33,6 +33,7 @@
 #include <Slic3r/App/WX/WindowMetrics.hpp>
 #include <Slic3r/App/WX/UrlProtocolRegistration.hpp>
 #include <Slic3r/App/ProjectSaver.hpp>
+#include <Slic3r/App/Rice/SessionPersistence.hpp>
 
 #include <Slic3r/Directories.hpp>
 #include <Slic3r/App/Render/TextureManager.hpp>
@@ -662,9 +663,22 @@ void DesktopApp::finish_init()
 
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
-    m_project_interactor->new_project();
+    bool restored_session = false;
+    if (!m_init_params.misc.test_mode) {
+        if (m_splash_screen) {
+            m_splash_screen->SetText(WX::_L("Restoring session") + dots);
+        }
+        const Rice::SessionRestoreResult restore_result =
+            Rice::SessionPersistence::restore_session(*m_project_interactor);
+        restored_session = restore_result.restored_count > 0;
+    }
 
-    select_favorite_preset(preset_interactor);
+    if (!restored_session) {
+        m_project_interactor->new_project();
+        select_favorite_preset(preset_interactor);
+    }
+
+    m_main_frame->set_session_persistence_enabled(!m_init_params.misc.test_mode);
 
     handle_previous_crash_recovery(app_services.app_config());
 

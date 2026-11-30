@@ -10,7 +10,9 @@
 #include "Slic3r/App/SidebarStackLayout.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/AppConfig.hpp"
+#include "Slic3r/App/AppConfigInteractor.hpp"
 #include "Slic3r/App/Navigator.hpp"
+#include "Slic3r/App/Rice/RiceWorkspaceSidebar.hpp"
 
 #include "Slic3r/Assert.hpp"
 
@@ -25,6 +27,12 @@ SidebarStackLayout* AbstractRenderLayout::sidebar_stack_layout() const
 
 void AbstractRenderLayout::save_column_sizes()
 {
+    if (m_layout_rice_column) {
+        AppServices::instance().app_config().set<double>(
+            "layout_rice_sidebar_width",
+            static_cast<double>(m_layout_rice_column->width())
+        );
+    }
     AppServices::instance().app_config().set<double>(
         "layout_main_left_column_width",
         static_cast<double>(m_layout_left_column->width())
@@ -37,6 +45,11 @@ void AbstractRenderLayout::save_column_sizes()
 
 void AbstractRenderLayout::load_column_sizes()
 {
+    if (m_layout_rice_column) {
+        m_layout_rice_column->set_width(
+            AppServices::instance().app_config().get<double>("layout_rice_sidebar_width")
+        );
+    }
     if (m_layout_left_column && m_layout_right_column) {
         m_layout_left_column->set_width(
             AppServices::instance().app_config().get<double>("layout_main_left_column_width")
@@ -48,7 +61,33 @@ void AbstractRenderLayout::load_column_sizes()
     }
 }
 
-void AbstractRenderLayout::on_app_config_changed(const std::string& key) {}
+void AbstractRenderLayout::on_app_config_changed(const std::string& key)
+{
+    if (key == "rice_sidebar_visible") {
+        set_rice_sidebar_visible(
+            AppServices::instance().app_config().get<bool>("rice_sidebar_visible")
+        );
+    }
+}
+
+void AbstractRenderLayout::set_rice_workspace_sidebar(
+    std::unique_ptr<Rice::RiceWorkspaceSidebar> sidebar
+)
+{
+    m_rice_sidebar_pending = std::move(sidebar);
+}
+
+void AbstractRenderLayout::set_rice_sidebar_visible(bool visible)
+{
+    m_rice_sidebar_visible = visible;
+    if (m_layout_main_bottom && m_layout_rice_column) {
+        m_layout_main_bottom->set_visible_child(m_layout_rice_column, visible);
+        m_layout_main_bottom->set_separator_enable(0, visible);
+        if (m_rice_sidebar) {
+            m_rice_sidebar->set_visible(visible);
+        }
+    }
+}
 
 void AbstractRenderLayout::update_cube_view_position()
 {
@@ -118,7 +157,8 @@ void AbstractRenderLayout::update_left_separator_enable()
         }
     }
 
-    m_layout_main_bottom->set_separator_enable(0, enabled);
+    const size_t sep_idx = m_layout_rice_column ? 1 : 0;
+    m_layout_main_bottom->set_separator_enable(sep_idx, enabled);
 }
 
 ToolBarButton*
@@ -233,6 +273,18 @@ void AbstractRenderLayout::init()
     m_layout_main_bottom->set_padding(Paddings(5.f, 5.f));
     m_layout_main_bottom->set_flex_grow(1.0);
 
+    if (m_rice_sidebar_pending) {
+        m_layout_rice_column = m_layout_main_bottom->emplace_back<Item>();
+        m_layout_rice_column->set_min_width(220.f);
+        m_layout_rice_column->set_width(
+            AppServices::instance().app_config().get<double>("layout_rice_sidebar_width")
+        );
+        m_layout_rice_column->set_orientation(Orientation::Vertical);
+        m_layout_rice_column->set_gap(5);
+        m_rice_sidebar = m_rice_sidebar_pending.get();
+        m_layout_rice_column->append(std::move(m_rice_sidebar_pending));
+    }
+
     init_left_column();
 
     init_middle_column();
@@ -249,12 +301,14 @@ void AbstractRenderLayout::init()
     m_preset_updater_dialog->attach_to_center();
 
     set_sidebars_visible(!AppServices::instance().app_config().get<bool>("hide_sidebars"));
+    set_rice_sidebar_visible(AppServices::instance().app_config().get<bool>("rice_sidebar_visible"));
+    AppServices::instance().app_config_interactor().add_listener<IAppConfigChangedListener>(this);
 }
 
 void AbstractRenderLayout::init_left_column()
 {
     m_layout_left_column = m_layout_main_bottom->emplace_back<Item>();
-    m_layout_left_column->set_min_width(280.f);
+    m_layout_left_column->set_min_width(180.f);
     m_layout_left_column->set_justify_content(YGJustifyFlexStart);
     m_layout_left_column->set_width(
         AppServices::instance().app_config().get<double>("layout_main_left_column_width")
@@ -285,7 +339,7 @@ void AbstractRenderLayout::init_left_column()
 void AbstractRenderLayout::init_middle_column()
 {
     m_layout_center_row = m_layout_main_bottom->emplace_back<Item>();
-    m_layout_center_row->set_min_width(345);
+    m_layout_center_row->set_min_width(220);
     m_layout_center_row->set_orientation(Orientation::Horizontal);
     m_layout_center_row->set_gap(5);
     m_layout_main_bottom->set_flex_child(m_layout_center_row, true);
@@ -335,7 +389,7 @@ void AbstractRenderLayout::init_right_column()
     m_layout_right_column->set_width(
         AppServices::instance().app_config().get<double>("layout_main_right_column_width")
     );
-    m_layout_right_column->set_min_width(240);
+    m_layout_right_column->set_min_width(210);
 
     m_layout_sidebar_stack_layout = m_layout_right_column->emplace_back<SidebarStackLayout>();
     m_layout_sidebar_stack_layout->set_orientation(Orientation::Vertical);
@@ -443,6 +497,7 @@ AbstractRenderLayout::AbstractRenderLayout(
 
 AbstractRenderLayout::~AbstractRenderLayout()
 {
+    AppServices::instance().app_config_interactor().remove_listener<IAppConfigChangedListener>(this);
     save_column_sizes();
 }
 

@@ -9,6 +9,7 @@
 #include "Slic3r/App/Navigator.hpp"
 #include "Slic3r/App/Theme.hpp"
 #include "Slic3r/App/Mouse3D/Mouse3DController.hpp"
+#include "Slic3r/App/Rice/WorkspaceService.hpp"
 #include "Slic3r/Biz/Network/ServerTrustStore.hpp"
 
 #include <utility>
@@ -22,10 +23,16 @@ AppServices& AppServices::instance()
 }
 
 AppServices::AppServices() :
-    m_server_trust_store(std::make_unique<Biz::Network::ServerTrustStore>())
+    m_server_trust_store(std::make_unique<Biz::Network::ServerTrustStore>()),
+    m_rice_workspace(std::make_unique<Rice::WorkspaceService>())
 {}
 
 AppServices::~AppServices() = default;
+
+Rice::WorkspaceService& AppServices::rice_workspace() const
+{
+    return *m_rice_workspace;
+}
 
 Biz::Network::ServerTrustStore& AppServices::server_trust_store() const
 {
@@ -74,6 +81,9 @@ void AppServices::set_app_config(std::unique_ptr<AppConfig>&& app_config)
     ASSERT(m_app_config != nullptr);
     m_app_config_interactor =
         std::make_unique<AppConfigInteractor>(m_app_config->get_config_box_ptr());
+    if (m_rice_workspace) {
+        m_rice_workspace->init_from_config();
+    }
 }
 
 void AppServices::set_preset_updater_controller(

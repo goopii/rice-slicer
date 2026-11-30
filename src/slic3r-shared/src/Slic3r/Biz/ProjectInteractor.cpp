@@ -203,7 +203,11 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
                 );
             if (!result.has_value()) {
                 // clean up project state
-                this->select_project(original_project_id);
+                if (original_project_id != Domain::INVALID_ID
+                    && this->project_exists(original_project_id))
+                {
+                    this->select_project(original_project_id);
+                }
                 this->remove_project(project_id);
 
                 // invoke error listener and quit
@@ -584,6 +588,75 @@ void ProjectInteractor::load_projects(
     };
 
     state->next();
+}
+
+tl::expected<SelectionId, std::string> ProjectInteractor::restore_session_project_sync(
+    const boost::filesystem::path& source_3mf_path,
+    const boost::filesystem::path& original_loaded_path,
+    const std::string& original_file_name,
+    bool mark_unsaved
+)
+{
+    try {
+        Project project{FileLoadingLogic::load_file_as_project(
+            source_3mf_path,
+            m_workbench.preset_bundle(),
+            /*dialog_provider=*/nullptr
+        )};
+
+        const bool from_snapshot = (source_3mf_path != original_loaded_path);
+
+        if (!original_loaded_path.empty()) {
+            project.set_file_path(original_loaded_path);
+            if (!original_file_name.empty()) {
+                project.set_file_name(original_file_name);
+            }
+        } else {
+            project.set_file_path({});
+            project.set_file_name(original_file_name);
+        }
+
+        // load_3mf() sets each ModelObject's input_file to the loaded 3MF path. When restoring
+        // from a session snapshot, replace that internal snapshot path so Save As and lineage
+        // see the real project/model path instead of the snapshot filename.
+        if (from_snapshot) {
+            for (ModelObject* object : project.model().objects) {
+                if (object == nullptr) {
+                    continue;
+                }
+                if (!original_loaded_path.empty()) {
+                    object->input_file = original_loaded_path.string();
+                } else {
+                    std::string restored_source;
+                    for (const ModelVolume* volume : object->volumes) {
+                        if (volume != nullptr && !volume->source.input_file.empty()) {
+                            restored_source = volume->source.input_file;
+                            break;
+                        }
+                    }
+                    object->input_file = std::move(restored_source);
+                }
+            }
+        }
+
+        const tl::expected<SelectionId, std::string> loaded = do_load_project(
+            std::move(project),
+            original_loaded_path.empty() ? std::nullopt : std::make_optional(original_loaded_path)
+        );
+        if (!loaded.has_value()) {
+            return loaded;
+        }
+
+        if (mark_unsaved) {
+            m_backup_store.invalidate_backup(*loaded);
+        }
+
+        return loaded;
+    } catch (const Loaded3MFException& e) {
+        return tl::unexpected<std::string>{e.issue.msg};
+    } catch (const std::exception& e) {
+        return tl::unexpected<std::string>{e.what()};
+    }
 }
 
 tl::expected<SelectionId, std::string> ProjectInteractor::new_project_with_preset(

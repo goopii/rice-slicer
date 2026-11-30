@@ -8,6 +8,11 @@
 #include <boost/filesystem/path.hpp>
 #include <tl/expected.hpp>
 
+namespace Slic3r::Domain {
+struct ElementRef;
+class Project;
+} // namespace Slic3r::Domain
+
 namespace Slic3r::Biz {
 class IMessageDialogProvider;
 
@@ -30,6 +35,17 @@ std::string proposed_replace_file_name(const Scene::SceneInteractor& scene_inter
  */
 tl::expected<void, std::string> replace_selected_volume(
     const boost::filesystem::path& new_file_path,
+    Scene::SceneInteractor& scene_interactor,
+    IMessageDialogProvider* dialog_provider
+);
+
+/**
+ * @brief Replaces the mesh of a specific volume element in-place, preserving transforms & settings.
+ */
+tl::expected<void, std::string> replace_volume_by_ref(
+    const Domain::ElementRef& volume_element,
+    const boost::filesystem::path& new_file_path,
+    const Domain::Project& project,
     Scene::SceneInteractor& scene_interactor,
     IMessageDialogProvider* dialog_provider
 );

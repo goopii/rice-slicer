@@ -104,6 +104,20 @@ TopBar::TopBar(
     }
     add_show_ui_btn(left_wrapper);
 
+    m_rice_sidebar_btn = left_wrapper->emplace_back<LayoutButton>(
+        std::string{},
+        Render::Icon::OpenFolder,
+        Biz::_u8L("Toggle Workspace File Explorer")
+    );
+    m_rice_sidebar_btn->set_object_name("ToggleRiceSidebarButton");
+    m_rice_sidebar_btn->callbacks().action = []()
+    {
+        auto& cfg = AppServices::instance().app_config();
+        const bool next = !cfg.get<bool>("rice_sidebar_visible");
+        cfg.set<bool>("rice_sidebar_visible", next);
+        cfg.save();
+    };
+
     m_list_view = emplace_back<ProjectButtonListView>(ProjectButtonFactory{m_project_interactor, m_project_saver});
     m_list_view->set_window_flags(
         ImGuiWindowFlags_HorizontalScrollbar // compute horizontal scroll range
@@ -127,6 +141,23 @@ TopBar::TopBar(
     add_new_project_btn->set_object_name("AddProjectButton");
     add_new_project_btn->callbacks().action = [this] { m_project_interactor.new_project(); };
 
+    m_all_projects_btn = project_actions_wrapper->emplace_back<LayoutButton>(
+        std::string{},
+        Render::Icon::CaretDown,
+        Biz::_u8L("All open projects")
+    );
+    m_all_projects_btn->set_object_name("AllOpenProjectsButton");
+    m_all_projects_menu = m_all_projects_btn->emplace_back<Yoga::Menu>("AllOpenProjectsMenu", Position::Bottom);
+    m_all_projects_btn->callbacks().action = [this]()
+    {
+        update_open_projects_menu();
+        if (m_all_projects_menu->opened()) {
+            m_all_projects_menu->close();
+        } else {
+            m_all_projects_menu->open();
+        }
+    };
+
     Item* right_wrapper = emplace_back<Item>();
     right_wrapper->set_flex_shrink(0);
     m_search_bar = right_wrapper->emplace_back<SearchBar>(m_project_interactor, m_navigator);
@@ -139,6 +170,8 @@ TopBar::TopBar(
              m_redo_btn,
              m_redo_stack_btn,
              m_show_ui_btn,
+             m_rice_sidebar_btn,
+             m_all_projects_btn,
              m_main_menu_btn,
              m_file_menu_btn,
              add_new_project_btn
@@ -168,6 +201,13 @@ TopBar::TopBar(
     // same size as close project icon
     add_new_project_btn->icon_object()->set_width(20_fpx);
     add_new_project_btn->icon_object()->set_height(20_fpx);
+    if (m_all_projects_btn) {
+        m_all_projects_btn->set_width(22_fpx);
+        m_all_projects_btn->set_height(22_fpx);
+        m_all_projects_btn->set_content_padding({});
+        m_all_projects_btn->icon_object()->set_width(14_fpx);
+        m_all_projects_btn->icon_object()->set_height(14_fpx);
+    }
 
     if (m_undo_stack_btn) {
         m_undo_stack_btn->set_content_padding({2_fpx, 0});
@@ -470,6 +510,39 @@ void TopBar::update_recent_projects()
     }
 
     m_recent_projects_item->set_enabled(!recent_projects.empty());
+}
+
+void TopBar::update_open_projects_menu()
+{
+    if (!m_all_projects_menu) {
+        return;
+    }
+
+    m_all_projects_menu->clear();
+    const Domain::SelectionId selected_id = m_project_interactor.selected_project_id();
+    for (size_t i = 0; i < m_list_view->list_item_count(); ++i) {
+        ProjectButton* btn = m_list_view->item_at(i);
+        if (!btn) {
+            continue;
+        }
+        const Domain::SelectionId pid = btn->project_id();
+        const boost::filesystem::path proj_path(m_project_interactor.get_project_name(pid));
+        std::string label;
+        if (proj_path.empty()) {
+            label = Biz::_u8L("New project");
+            if (pid) {
+                label += " (" + std::to_string(pid) + ")";
+            }
+        } else {
+            label = proj_path.filename().string();
+        }
+        if (m_project_interactor.backup_store().is_project_unsaved(pid)) {
+            label = "* " + label;
+        }
+        const Render::Icon icon = (pid == selected_id) ? Render::Icon::ArrowRight : Render::Icon::None;
+        Yoga::MenuItem* item = m_all_projects_menu->append_item(label, icon, "", false);
+        item->callbacks().action = [this, pid]() { m_project_interactor.select_project(pid); };
+    }
 }
 
 void TopBar::register_context_menus(

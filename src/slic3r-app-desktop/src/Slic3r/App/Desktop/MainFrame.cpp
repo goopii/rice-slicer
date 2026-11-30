@@ -13,6 +13,7 @@
 #include "Slic3r/App/IDialogManager.hpp"
 #include "Slic3r/App/PresetUpdater/PresetUpdaterController.hpp"
 #include "Slic3r/App/ProjectSaver.hpp"
+#include "Slic3r/App/Rice/SessionPersistence.hpp"
 #include <Slic3r/App/WX/WidgetsConfig.hpp>
 #include <Slic3r/App/WX/StringConversions.hpp>
 #include <Slic3r/App/WX/format.hpp>
@@ -91,7 +92,7 @@ MainFrame::MainFrame(
     Navigator& navigator,
     std::shared_ptr<ProjectSaver> project_saver
 ) :
-    wxFrame(nullptr, wxID_ANY, from_u8(::Slic3r::BUILD_ID), wxDefaultPosition,wxDefaultSize,
+    wxFrame(nullptr, wxID_ANY, from_u8(std::string("RiceSlicer - ") + ::Slic3r::BUILD_ID), wxDefaultPosition,wxDefaultSize,
         wxDEFAULT_FRAME_STYLE, from_u8("mainframe")),
     m_workbench(workbench),
     m_project_interactor(project_interactor),
@@ -304,7 +305,7 @@ MainFrame::MainFrame(
         );
     };
 
-    SetDropTarget(new MainFrameDropTarget(project_interactor, m_navigator, [this]() {
+    SetDropTarget(new MainFrameDropTarget(project_interactor, m_navigator, this, m_canvas.get(), [this]() {
         // Nothing can be loaded before the presets are known to be usable.
         if (!m_navigator.has_modules()) {
             return false;
@@ -420,6 +421,16 @@ void MainFrame::on_app_config_changed(const std::string& key)
 
 void MainFrame::on_close(wxCloseEvent& event)
 {
+    if (m_session_persistence_enabled) {
+        if (!m_session_saved) {
+            m_session_saved = true;
+            Rice::SessionPersistence::save_session(m_project_interactor);
+        }
+        event.Skip();
+        Slic3r::Biz::Platform::close();
+        return;
+    }
+
     if (!event.CanVeto() || // Close(true) or some system-initiated closes cannot be cancelled.
         !m_project_interactor.backup_store().is_any_project_unsaved())
     {
@@ -469,16 +480,19 @@ void MainFrame::update_min_size()
 {
     const int em = w_config()->em_unit();
 #if defined(__WXGTK__)
-    // FromDIP() is a no-op on GTK3: it relies on GTK's own window scale factor,
-    // which is integer-only and misses fractional desktop scales (125%, 150%...),
-    // unlike Windows/Mac where FromDIP already reflects the true fractional scale.
     const float scale = Platform::WX::get_dpi_scale(this).dpi_scale;
-    const wxSize min_size(int(110 * em * scale), int(60 * em * scale));
+    const wxSize min_size(int(58 * em * scale), int(38 * em * scale));
 #else
-    const wxSize min_size = FromDIP(wxSize(110 * em, 60 * em));
+    const wxSize min_size = FromDIP(wxSize(58 * em, 38 * em));
 #endif
     SetMinClientSize(min_size);
-    SetClientSize(min_size);
+    const wxSize cur = GetClientSize();
+    if (cur.GetWidth() < min_size.GetWidth() || cur.GetHeight() < min_size.GetHeight()) {
+        SetClientSize(wxSize(
+            std::max(cur.GetWidth(), min_size.GetWidth()),
+            std::max(cur.GetHeight(), min_size.GetHeight())
+        ));
+    }
 }
 
 void MainFrame::on_scale_changed()

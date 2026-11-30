@@ -87,6 +87,7 @@ private:
     void add_menu_btns_items();
 
     void update_recent_projects();
+    void update_open_projects_menu();
 
 private:
     using ProjectButtonFactory = Yoga::
@@ -116,12 +117,15 @@ private:
     Yoga::LayoutButton* m_redo_btn{nullptr};
     Yoga::LayoutButton* m_redo_stack_btn{nullptr};
     Yoga::LayoutButton* m_show_ui_btn{nullptr};
+    Yoga::LayoutButton* m_rice_sidebar_btn{nullptr};
+    Yoga::LayoutButton* m_all_projects_btn{nullptr};
     Item* m_undo_redo_wrapper{nullptr};
 
     Yoga::Menu* m_main_menu{nullptr};
     Yoga::Menu* m_file_menu{nullptr};
     Yoga::Menu* m_undo_menu{nullptr};
     Yoga::Menu* m_redo_menu{nullptr};
+    Yoga::Menu* m_all_projects_menu{nullptr};
 
     Yoga::MenuItem* m_recent_projects_item{nullptr};
 

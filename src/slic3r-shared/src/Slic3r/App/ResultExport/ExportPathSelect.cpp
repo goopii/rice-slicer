@@ -4,6 +4,7 @@
 #include "Slic3r/App/Wildcards.hpp"
 #include "Slic3r/App/PopNotification/PopNotificationCenter.hpp"
 #include "Slic3r/App/AppConfig.hpp"
+#include "Slic3r/App/Rice/WorkspaceService.hpp"
 
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include <Slic3r/Biz/Platform/PlatformServices.hpp>
@@ -212,6 +213,13 @@ void show_export_modal_dialog(
         default_path_at_removable,
         AppServices::instance().app_config().get<std::string>("last_used_directory")
     );
+    if (!default_path_at_removable) {
+        auto& ws = AppServices::instance().rice_workspace();
+        if (ws.is_configured()) {
+            ws.config().ensure_directories();
+            default_folder = boost::filesystem::path(ws.config().sliced_dir().string());
+        }
+    }
 
     ExportNameData name_data = get_export_name_data(project_interactor);
 

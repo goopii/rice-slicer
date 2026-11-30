@@ -249,16 +249,7 @@ static std::string get_platform_data_dir()
 namespace {
 std::string versioned_datadir_name()
 {
-    Semver semver(::Slic3r::VERSION);
-    bool is_alpha = semver.prerelease() && std::string{semver.prerelease()}.find("alpha") != std::string::npos;
-    bool is_beta = semver.prerelease() && std::string{semver.prerelease()}.find("beta") != std::string::npos;
-
-    auto datadir_name = std::string(::Slic3r::APP_NAME) + std::to_string(semver.maj());
-    if (is_alpha || is_beta) {
-        datadir_name += "-dev";
-    }
-
-    return datadir_name;
+    return "RiceSlicer";
 }
 } // namespace
 

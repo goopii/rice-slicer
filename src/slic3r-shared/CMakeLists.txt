@@ -819,6 +819,12 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/LoadingProgressDialog.cpp
         include/Slic3r/App/ProjectSaver.hpp
         src/Slic3r/App/ProjectSaver.cpp
+        include/Slic3r/App/Rice/WorkspaceService.hpp
+        src/Slic3r/App/Rice/WorkspaceService.cpp
+        include/Slic3r/App/Rice/RiceWorkspaceSidebar.hpp
+        src/Slic3r/App/Rice/RiceWorkspaceSidebar.cpp
+        include/Slic3r/App/Rice/SessionPersistence.hpp
+        src/Slic3r/App/Rice/SessionPersistence.cpp
         include/Slic3r/App/ModalDialog.hpp
 
         include/Slic3r/App/PopNotification/PopNotificationCenter.hpp
@@ -1603,6 +1609,7 @@ target_link_libraries(slic3r-shared PUBLIC
         slic3r-render
         slic3r-biz-lua
         slic3r-biz-crypto
+        slic3r-rice-workspace
         libvgcode
         libslic3r
         libpgcode
@@ -1734,6 +1741,7 @@ if(SLIC3R_BUILD_TESTS)
             test/main.cpp
 
             test/Slic3r/App/AppConfigTests.cpp
+            test/Slic3r/App/SessionPersistenceTests.cpp
             test/Slic3r/App/AccountServiceSwitcherTests.cpp
             test/Slic3r/App/DialogNavigationTests.cpp
             test/Slic3r/App/LoadingProgressDialogTests.cpp

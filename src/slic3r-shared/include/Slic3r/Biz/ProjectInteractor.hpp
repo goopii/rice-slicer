@@ -237,6 +237,19 @@ public:
     );
 
     /**
+     * @brief Synchronously loads a project from a .3mf file during session restoration.
+     *
+     * Restores the tab's original loaded file path, display file name, and unsaved state
+     * without showing modal dialogs or polluting recent projects with snapshot paths.
+     */
+    tl::expected<Domain::SelectionId, std::string> restore_session_project_sync(
+        const boost::filesystem::path& source_3mf_path,
+        const boost::filesystem::path& original_loaded_path,
+        const std::string& original_file_name,
+        bool mark_unsaved
+    );
+
+    /**
      * @name Project manipulation
      * @{
      */
